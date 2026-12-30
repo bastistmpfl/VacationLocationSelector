@@ -90,9 +90,9 @@ export function LocationForm({ location, onClose, onSave }: Props) {
         <Field label="Ort" hint="Mit Land wird er auf der Karte am besten gefunden, z. B. Alghero, Italien">
           <input maxLength={120} value={v.place} onChange={(e) => set({ place: e.target.value })} />
         </Field>
-        <div className="row">
+        <div className="row stack">
           {numberField('price')}
-          <Field label={`Bewertung (von ${v.ratingScale})`}>
+          <Field label="Bewertung">
             <div className="joined">
               <input
                 inputMode="decimal"

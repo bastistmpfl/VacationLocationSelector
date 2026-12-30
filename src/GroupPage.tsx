@@ -137,12 +137,12 @@ export function GroupPage({ groupId }: { groupId: string }) {
               </div>
               {tab !== 'map' && (
                 <label className="sort">
-                  Sortieren nach
+                  Sortieren
                   <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                    <option value="votes">Stimmen</option>
-                    <option value="price">Preis</option>
-                    <option value="rating">Bewertung</option>
-                    <option value="new">Neueste</option>
+                    <option value="votes">Nach Stimmen</option>
+                    <option value="price">Nach Preis</option>
+                    <option value="rating">Nach Bewertung</option>
+                    <option value="new">Neueste zuerst</option>
                   </select>
                 </label>
               )}

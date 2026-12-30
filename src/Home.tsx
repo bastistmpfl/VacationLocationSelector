@@ -16,14 +16,19 @@ export function Home() {
 
   return (
     <main className="home">
-      <section className="intro">
-        <h1>Wohin geht’s?</h1>
-        <p>
-          Sammelt eure Unterkünfte von Airbnb und Booking.com an einem Ort und stimmt gemeinsam ab. Ohne Konto, ein
-          Link genügt.
-        </p>
+      <header className="hero">
+        <div className="hero-text">
+          <h1>Wohin geht’s?</h1>
+          <p>Unterkünfte sammeln, gemeinsam abstimmen, losfahren.</p>
+        </div>
+        <svg className="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden>
+          <path d="M0 45 Q150 5 300 45 T600 45 T900 45 T1200 45 V120 H0Z" />
+          <path d="M0 80 Q150 45 300 80 T600 80 T900 80 T1200 80 V120 H0Z" />
+        </svg>
+      </header>
+      <div className="home-body">
         {mine.length > 0 && (
-          <nav aria-label="Deine Gruppen">
+          <nav className="panel" aria-label="Deine Gruppen">
             <h2>Deine Gruppen</h2>
             <ul className="group-list">
               {mine.reverse().map(([id, me]) => (
@@ -40,18 +45,19 @@ export function Home() {
             </ul>
           </nav>
         )}
-      </section>
-      <form className="panel" onSubmit={onSubmit}>
-        <h2>Neue Gruppe</h2>
-        <GroupFields value={group} onChange={setGroup} />
-        <Field label="Dein Name">
-          <input required maxLength={40} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <ErrorText>{error}</ErrorText>
-        <button className="btn primary" disabled={busy}>
-          {busy ? 'Wird erstellt …' : 'Gruppe erstellen'}
-        </button>
-      </form>
+        <form className="panel" onSubmit={onSubmit}>
+          <h2>Neue Gruppe</h2>
+          <GroupFields value={group} onChange={setGroup} />
+          <Field label="Dein Name">
+            <input required maxLength={40} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <ErrorText>{error}</ErrorText>
+          <button className="btn primary big" disabled={busy}>
+            {busy ? 'Wird erstellt …' : 'Gruppe erstellen'}
+          </button>
+          <p className="hint">Danach bekommst du einen Link zum Einladen. Niemand braucht ein Konto.</p>
+        </form>
+      </div>
     </main>
   );
 }

@@ -53,11 +53,11 @@ export function LocationCard(props: Props) {
 
   return (
     <article className={leading ? 'card leading' : 'card'} aria-label={l.title}>
-      <div className="photo">
+      <div className={l.image && brokenImage !== l.image ? 'photo' : 'photo no-photo'}>
         {l.image && brokenImage !== l.image ? (
           <img src={l.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBrokenImage(l.image)} />
         ) : (
-          <Umbrella size={40} strokeWidth={1.5} aria-hidden />
+          <Umbrella size={32} strokeWidth={1.5} aria-hidden />
         )}
         {leading && <span className="badge">{closed ? 'Gewonnen' : 'Liegt vorn'}</span>}
       </div>
