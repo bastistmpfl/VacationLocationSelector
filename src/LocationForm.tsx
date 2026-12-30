@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AMENITIES, AMENITY_LABELS, extractUrl, geocode, parseNumber, platformOf, titleFromUrl } from './lib';
-import type { Location, LocationInput } from './types';
+import type { Location, LocationInput, Preview } from './types';
 import { ErrorText, Field, Modal, useSubmit } from './ui';
 
 const NUMBERS = {
@@ -16,9 +16,11 @@ interface Props {
   location: Location | null;
   onClose: () => void;
   onSave: (input: LocationInput) => Promise<void>;
+  /** Fehlt, wenn der Speicher keine Inserate auslesen kann. */
+  onPreview?: (url: string) => Promise<Preview>;
 }
 
-export function LocationForm({ location, onClose, onSave }: Props) {
+export function LocationForm({ location, onClose, onSave, onPreview }: Props) {
   const [v, setV] = useState({
     url: location?.url ?? '',
     title: location?.title ?? '',
@@ -34,7 +36,76 @@ export function LocationForm({ location, onClose, onSave }: Props) {
         Object.keys(NUMBERS).map((k) => [k, location?.[k as NumberKey]?.toString().replace('.', ',') ?? '']),
       ) as Record<NumberKey, string>,
   );
-  const set = (patch: Partial<typeof v>) => setV({ ...v, ...patch });
+  const set = (patch: Partial<typeof v>) => setV((old) => ({ ...old, ...patch }));
+  const [position, setPosition] = useState({
+    place: location?.place ?? '',
+    lat: location?.lat ?? null,
+    lng: location?.lng ?? null,
+  });
+
+  const [preview, setPreview] = useState<{ state: 'idle' | 'loading' | 'done' | 'failed'; message?: string }>({
+    state: 'idle',
+  });
+  const filled = useRef<Record<string, string>>({});
+  const loadPreview = useRef(onPreview);
+  loadPreview.current = onPreview;
+  /** Eigene Eingaben bleiben stehen; nur Leeres und früher automatisch Ausgefülltes wird ersetzt. */
+  const fill = (p: Preview | null) => {
+    const before = filled.current;
+    const pick = (key: string, old: string, next: string) => (!old || old === before[key] ? next : old);
+    const text = (n?: number | null) => (n == null ? '' : String(n).replace('.', ','));
+    const next = {
+      title: p?.title ?? '',
+      place: p?.place ?? '',
+      image: p?.image ?? '',
+      note: p?.guests ? `Platz für bis zu ${p.guests} Gäste` : '',
+      bedrooms: text(p?.bedrooms),
+      beds: text(p?.beds),
+      baths: text(p?.baths),
+      rating: text(p?.rating),
+    };
+    filled.current = next;
+    setV((old) => ({
+      ...old,
+      title: pick('title', old.title, next.title),
+      place: pick('place', old.place, next.place),
+      image: pick('image', old.image, next.image),
+      note: pick('note', old.note, next.note),
+    }));
+    setNumbers((old) => ({
+      ...old,
+      bedrooms: pick('bedrooms', old.bedrooms, next.bedrooms),
+      beds: pick('beds', old.beds, next.beds),
+      baths: pick('baths', old.baths, next.baths),
+      rating: pick('rating', old.rating, next.rating),
+    }));
+    if (p) setPosition({ place: p.place, lat: p.lat, lng: p.lng });
+  };
+  const url = v.url.trim();
+  useEffect(() => {
+    if (!loadPreview.current || url === location?.url || platformOf(url) !== 'Airbnb') {
+      setPreview({ state: 'idle' });
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(async () => {
+      setPreview({ state: 'loading' });
+      try {
+        const p = await loadPreview.current!(url);
+        if (!current) return;
+        fill(p);
+        setPreview({ state: 'done' });
+      } catch (err) {
+        if (!current) return;
+        fill(null); // Angaben eines vorher eingefügten Inserats gehören nicht zu diesem Link.
+        setPreview({ state: 'failed', message: (err as Error).message });
+      }
+    }, 500);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [url, location?.url]);
 
   const onUrl = (raw: string) => {
     const url = /https?:\/\//i.test(raw) ? extractUrl(raw) : raw;
@@ -55,9 +126,9 @@ export function LocationForm({ location, onClose, onSave }: Props) {
     }
     if ((parsed.rating ?? 0) > v.ratingScale) throw new Error(`Die Bewertung darf höchstens ${v.ratingScale} sein.`);
     const place = v.place.trim();
-    const known = location && location.place === place && location.lat !== null;
-    const position = known ? { lat: location.lat, lng: location.lng } : await geocode(place);
-    await onSave({ ...v, ...parsed, lat: position?.lat ?? null, lng: position?.lng ?? null });
+    const known = position.place === place && position.lat !== null;
+    const at = known ? position : await geocode(place);
+    await onSave({ ...v, ...parsed, lat: at?.lat ?? null, lng: at?.lng ?? null });
   });
 
   const numberField = (key: NumberKey) => (
@@ -71,11 +142,17 @@ export function LocationForm({ location, onClose, onSave }: Props) {
     </Field>
   );
   const platform = platformOf(v.url);
+  const linkHint = {
+    idle: platform === 'Andere' ? 'Airbnb, Booking.com oder jede andere Seite' : `Erkannt: ${platform}`,
+    loading: 'Angaben werden von Airbnb geladen …',
+    done: 'Ausgefüllt. Bitte prüfen und Preis und Ausstattung ergänzen.',
+    failed: `${preview.message} Bitte von Hand ausfüllen.`,
+  }[preview.state];
 
   return (
     <Modal title={location ? 'Unterkunft bearbeiten' : 'Unterkunft hinzufügen'} onClose={onClose}>
       <form onSubmit={onSubmit}>
-        <Field label="Link zum Inserat" hint={platform === 'Andere' ? 'Airbnb, Booking.com oder jede andere Seite' : `Erkannt: ${platform}`}>
+        <Field label="Link zum Inserat" hint={linkHint}>
           <input required type="url" placeholder="https://" value={v.url} onChange={(e) => onUrl(e.target.value)}
             onPaste={(e) => {
               // type="url" würde Text rund um den Link behalten und dann ablehnen.

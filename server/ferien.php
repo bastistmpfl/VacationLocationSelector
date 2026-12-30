@@ -226,6 +226,139 @@ function locationFields(mixed $input): array
     ];
 }
 
+// ---------- Inserat auslesen (nur Airbnb) ----------
+
+function airbnbRoomId(string $url): ?string
+{
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $path = (string) parse_url($url, PHP_URL_PATH);
+    if (!preg_match('/(^|\.)airbnb\.(com?\.)?[a-z]{2,3}$/D', $host)) {
+        return null;
+    }
+    return preg_match('~/rooms/(?:plus/|luxury/)?(\d{1,25})(?:/|$)~D', $path, $m) ? $m[1] : null;
+}
+
+/** Kurzlinks aus der Airbnb-App führen erst über eine Weiterleitung zum Inserat. */
+function resolveAirbnbLink(string $url): ?string
+{
+    for ($hop = 0; $hop < 4; $hop++) {
+        $id = airbnbRoomId($url);
+        if ($id !== null) {
+            return $id;
+        }
+        // Feste Liste: Das Skript ruft nie beliebige Adressen ab.
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (!in_array($host, ['abnb.me', 'www.airbnb.de', 'www.airbnb.com'], true)) {
+            return null;
+        }
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $query = parse_url($url, PHP_URL_QUERY);
+        $url = httpGet("https://$host$path" . ($query ? "?$query" : ''))['location'];
+    }
+    return null;
+}
+
+/** @return array{status: int, body: string, location: string} */
+function httpGet(string $url): array
+{
+    $body = '';
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 12,
+        CURLOPT_ENCODING => '',
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; Linkvorschau)',
+        CURLOPT_HTTPHEADER => ['Accept-Language: de'],
+        CURLOPT_WRITEFUNCTION => function ($_, string $chunk) use (&$body): int {
+            $body .= $chunk;
+            return strlen($body) > 5_000_000 ? 0 : strlen($chunk);
+        },
+    ]);
+    $ok = curl_exec($curl);
+    if (!$ok) {
+        error_log('ferien.php: Abruf fehlgeschlagen: ' . curl_error($curl));
+    }
+    return [
+        'status' => $ok ? (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE) : 0,
+        'body' => $body,
+        'location' => (string) curl_getinfo($curl, CURLINFO_REDIRECT_URL),
+    ];
+}
+
+function previewListing(string $url): array
+{
+    if (!function_exists('curl_init') || !class_exists('DOMDocument')) {
+        fail('preview', 'Auf dem Server fehlen die PHP-Erweiterungen curl oder dom.');
+    }
+    $id = resolveAirbnbLink($url);
+    if ($id === null) {
+        fail('preview', 'In dem Link steckt kein Airbnb-Inserat.');
+    }
+    $page = httpGet("https://www.airbnb.de/rooms/$id");
+    if ($page['status'] === 404 || $page['status'] === 410) {
+        fail('preview', 'Dieses Inserat gibt es bei Airbnb nicht mehr.');
+    }
+    $listing = $page['status'] === 200 ? parseListing($page['body']) : null;
+    if ($listing === null) {
+        fail('preview', 'Airbnb hat gerade keine Daten geliefert.');
+    }
+    return $listing;
+}
+
+/** Liest die Vorschau-Angaben, die Airbnb für Linkvorschauen und Suchmaschinen mitliefert. */
+function parseListing(string $html): ?array
+{
+    if ($html === '') {
+        return null;
+    }
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?>' . $html, LIBXML_NONET);
+    libxml_clear_errors();
+
+    $meta = [];
+    foreach ($doc->getElementsByTagName('meta') as $tag) {
+        $meta[$tag->getAttribute('property')] ??= trim($tag->getAttribute('content'));
+    }
+    $rental = [];
+    foreach ($doc->getElementsByTagName('script') as $tag) {
+        if ($tag->getAttribute('type') === 'application/ld+json') {
+            $json = json_decode($tag->textContent, true);
+            if (is_array($json) && ($json['@type'] ?? '') === 'VacationRental') {
+                $rental = $json;
+            }
+        }
+    }
+
+    $title = $rental['name'] ?? $meta['og:description'] ?? '';
+    if (!is_string($title) || $title === '') {
+        return null;
+    }
+    // Beispiel: „Villa · Lucca · ★4,9 · 4 Schlafzimmer · 7 Betten · 3 Badezimmer“
+    $summary = $meta['og:title'] ?? '';
+    $count = fn(string $words): ?float => preg_match("/(\d+(?:[.,]\d+)?) (?:$words)/u", $summary, $m)
+        ? (float) str_replace(',', '.', $m[1])
+        : null;
+    $number = fn(mixed $v, float $min, float $max): ?float => is_numeric($v) && $v >= $min && $v <= $max ? (float) $v : null;
+    $place = $rental['address']['addressLocality'] ?? '';
+    $image = $meta['og:image'] ?? '';
+    $guests = $number($rental['containsPlace']['occupancy']['value'] ?? null, 1, 100);
+    return [
+        'title' => mb_substr($title, 0, 120, 'UTF-8'),
+        'place' => is_string($place) ? mb_substr($place, 0, 120, 'UTF-8') : '',
+        'image' => preg_match('~^https://\S{1,1900}$~D', $image) ? $image : '',
+        'bedrooms' => $count('Schlafzimmer'),
+        'beds' => $count('Betten|Bett'),
+        'baths' => $count('Badezimmer|Bäder|Bad|Gemeinschaftsb'),
+        'rating' => $number($rental['aggregateRating']['ratingValue'] ?? null, 0, 5),
+        'guests' => $guests === null ? null : (int) $guests,
+        'lat' => $number($rental['latitude'] ?? null, -90, 90),
+        'lng' => $number($rental['longitude'] ?? null, -180, 180),
+    ];
+}
+
 // ---------- Logik ----------
 
 function uuid(): string
@@ -287,6 +420,11 @@ function handleRequest(array $req): array
     if ($action === 'get') {
         return publicState(readGroup($groupId));
     }
+    if ($action === 'preview') {
+        // Nur für Mitglieder, und ohne Sperre: Der Abruf darf andere nicht aufhalten.
+        requireMember(readGroup($groupId), $req);
+        return previewListing(textField($req['url'] ?? null, 2000, 'Link', true));
+    }
     return locked(function () use ($action, $groupId, $req) {
         $db = readGroup($groupId);
         return $action === 'join' ? joinGroup($db, $req) : changeGroup($db, $req);
@@ -326,14 +464,19 @@ function joinGroup(array $db, array $req): array
     return addMember($db, uuid(), $name);
 }
 
-function changeGroup(array $db, array $req): array
+function requireMember(array $db, array $req): array
 {
     $meIndex = indexById($db['members'], $req['memberId'] ?? null);
     $token = $req['token'] ?? null;
     if ($meIndex === null || !is_string($token) || !hash_equals($db['members'][$meIndex]['token'], $token)) {
         fail('not_member', 'Du bist in dieser Gruppe nicht mehr angemeldet.');
     }
-    $me = $db['members'][$meIndex];
+    return $db['members'][$meIndex];
+}
+
+function changeGroup(array $db, array $req): array
+{
+    $me = requireMember($db, $req);
     $isOwner = $db['group']['ownerId'] === $me['id'];
     $requireOwner = function () use ($isOwner) {
         if (!$isOwner) {

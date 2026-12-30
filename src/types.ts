@@ -33,6 +33,19 @@ export interface LocationInput {
   lat: number | null;
   lng: number | null;
 }
+/** Was der Server aus einem Airbnb-Inserat lesen konnte */
+export interface Preview {
+  title: string;
+  place: string;
+  image: string;
+  bedrooms: number | null;
+  beds: number | null;
+  baths: number | null;
+  rating: number | null;
+  guests: number | null;
+  lat: number | null;
+  lng: number | null;
+}
 export interface Location extends LocationInput {
   id: string;
   addedBy: string;
