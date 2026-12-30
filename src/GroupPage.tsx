@@ -1,6 +1,6 @@
 import { CalendarDays, Check, Clock, Link2, MessageCircle, Plus, Settings, UserRound, Users } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
-import { joinGroup, rememberJoin, saveIdentity } from './api';
+import { canPreview, joinGroup, previewLink, rememberJoin, saveIdentity } from './api';
 import { CompareTable } from './CompareTable';
 import { GroupFields } from './GroupFields';
 import { formatDateTime, formatRange, isClosed, leaders, nights, sortLocations, type SortKey } from './lib';
@@ -203,6 +203,7 @@ export function GroupPage({ groupId }: { groupId: string }) {
         <LocationForm
           location={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
+          onPreview={canPreview ? (url) => previewLink(groupId, me, url) : undefined}
           onSave={async (location) => {
             await g.run({ action: 'saveLocation', location, ...(editing !== 'new' && { locationId: editing.id }) });
             setEditing(null);

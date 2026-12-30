@@ -14,7 +14,7 @@ Datenbank. Ohne verbundenen Speicher läuft sie im Demo-Modus, dann bleibt alles
 
 ### 1. Speicher auf dem eigenen Server
 
-Gebraucht wird ein Webserver mit PHP 8.0 oder neuer (inklusive `mbstring`), erreichbar per `https://`. Läuft dort schon
+Gebraucht wird ein Webserver mit PHP 8.0 oder neuer (inklusive `mbstring`, `curl` und `dom`), erreichbar per `https://`. Läuft dort schon
 eine Nextcloud, ist alles Nötige vorhanden.
 
 **Nicht in den Nextcloud-Ordner legen.** Nextcloud meldet fremde Dateien dort als Fehler, und Updates können daran
@@ -113,7 +113,9 @@ Nach Änderungen an `Code.gs`: **Bereitstellungen verwalten → Bearbeiten → V
 - Die Adresse des Speichers ist öffentlich sichtbar. Darüber kann man neue Gruppen anlegen, aber keine fremden auflisten.
 - Der Browser merkt sich, wer man ist. Auf einem neuen Gerät öffnet man den Gruppenlink und wählt seinen Namen.
 - Es gibt kein Passwort: Wer den Gruppenlink hat, kann sich als jedes Mitglied anmelden, auch als Ersteller der Gruppe.
-- Daten von Airbnb und Booking.com werden von Hand eingetragen, weil beide das automatische Auslesen blockieren.
+- Bei Airbnb-Links füllt der eigene Server das Formular aus (Titel, Ort, Foto, Zimmer, Bewertung), indem er das Inserat
+  einmal abruft. Preis und Ausstattung trägt man selbst ein. Booking.com wehrt solche Abrufe ab. Mit Google Sheet und
+  im Demo-Modus gibt es das Ausfüllen nicht.
 - Für die Karte wird der Ort an OpenStreetMap geschickt. Fotos werden direkt vom verlinkten Anbieter geladen.
 - Andere sehen Änderungen nach etwa 5 Sekunden (mit Google Sheet 15).
 

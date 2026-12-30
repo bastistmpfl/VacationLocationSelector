@@ -6,7 +6,11 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <label className="field">
       <span className="field-label">{label}</span>
       {children}
-      {hint && <span className="hint">{hint}</span>}
+      {hint && (
+        <span className="hint" aria-live="polite">
+          {hint}
+        </span>
+      )}
     </label>
   );
 }

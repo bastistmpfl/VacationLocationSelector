@@ -1,6 +1,6 @@
 import { handleRequest, type Store } from '../apps-script/Code.gs';
 import { BACKEND_URL } from './config';
-import type { GroupInput, GroupState, Identity, JoinResult } from './types';
+import type { GroupInput, GroupState, Identity, JoinResult, Preview } from './types';
 
 export const isDemo = !BACKEND_URL;
 
@@ -74,6 +74,11 @@ export const getGroup = (groupId: string) => call<GroupState>({ action: 'get', g
 export type Mutation = { action: string } & Record<string, unknown>;
 export const mutate = (groupId: string, me: Identity, m: Mutation) =>
   call<GroupState>({ ...m, groupId, memberId: me.memberId, token: me.token });
+
+/** Inserate auslesen kann nur das PHP-Skript auf dem eigenen Server. */
+export const canPreview = !isDemo && !BACKEND_URL.includes('script.google.com');
+export const previewLink = (groupId: string, me: Identity, url: string) =>
+  call<Preview>({ action: 'preview', url, groupId, memberId: me.memberId, token: me.token });
 
 // ---------- Wer bin ich in welcher Gruppe? ----------
 
