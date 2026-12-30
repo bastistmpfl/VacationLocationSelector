@@ -3,7 +3,7 @@ import { isDemo } from './api';
 import { GroupPage } from './GroupPage';
 import { Home } from './Home';
 
-// Hash-Routing: funktioniert auf GitHub Pages, und die Gruppen-ID landet nicht in Server-Logs.
+// Hash-Routing: braucht keine Server-Regeln, und die Gruppen-ID landet nicht in Server-Logs.
 const groupIdFromHash = () => location.hash.match(/^#\/g\/([\w-]+)$/)?.[1] ?? null;
 
 export function App() {

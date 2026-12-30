@@ -33,7 +33,7 @@ ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
-// Die Webseite liegt auf einer anderen Adresse (GitHub Pages). Es werden keine Cookies benutzt.
+// Die Webseite darf auch auf einer anderen Adresse liegen. Es werden keine Cookies benutzt.
 header('Access-Control-Allow-Origin: *');
 
 try {

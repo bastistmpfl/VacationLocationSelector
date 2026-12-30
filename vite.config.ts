@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  // Relative Pfade, damit die Seite unter jedem Repo-Namen auf GitHub Pages läuft.
+  // Relative Pfade, damit die Seite in jedem Unterordner läuft.
   base: './',
   plugins: [
     react(),
