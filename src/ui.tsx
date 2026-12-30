@@ -11,6 +11,28 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
+/**
+ * Datumsfeld in einem eigenen Rahmen. Safari auf dem iPhone ignoriert bei Datumsfeldern die Breite
+ * und zeigt leere Felder ohne Text an; beides fängt der Rahmen ab.
+ */
+export function PickerInput(props: {
+  type: 'date' | 'datetime-local';
+  empty: string;
+  value: string;
+  min?: string;
+  onChange: (value: string) => void;
+}) {
+  const { type, empty, value, min, onChange } = props;
+  return (
+    <span className={value ? 'picker' : 'picker is-empty'}>
+      <input type={type} min={min} value={value} onChange={(e) => onChange(e.target.value)} />
+      <span className="picker-empty" aria-hidden>
+        {empty}
+      </span>
+    </span>
+  );
+}
+
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

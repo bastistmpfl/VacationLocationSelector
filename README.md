@@ -84,6 +84,19 @@ Alle Daten liegen in `ferien-daten`, eine Datei pro Gruppe. Diesen Ordner ins Ba
 2. **Settings → Pages → Source: GitHub Actions** wählen.
 3. Den Code auf `main` bringen. Jeder Push auf `main` testet und veröffentlicht die Seite automatisch.
 
+### Oder: Webseite auf dem eigenen Server
+
+Statt GitHub Pages kann auch der Server aus Schritt 1 die Webseite ausliefern. Dann darf das Repo privat sein.
+`release/ferien-webseite.tar.gz` auf den Server kopieren und entpacken; `ferien.php` und die Daten bleiben erhalten:
+
+```sh
+sudo tar -xzf ferien-webseite.tar.gz -C /var/www/ferien --no-same-owner
+sudo chmod -R a+rX /var/www/ferien/index.html /var/www/ferien/assets
+```
+
+Nach Änderungen das Archiv neu bauen:
+`npm run build && tar -czf release/ferien-webseite.tar.gz -C dist index.html assets`
+
 ## Alternative: Google Sheet statt eigener Server
 
 1. Auf [sheets.new](https://sheets.new) ein leeres Sheet anlegen, z. B. „Ferienabstimmung“. Das Sheet **nicht** freigeben.
