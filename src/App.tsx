@@ -22,7 +22,7 @@ export function App() {
       {isDemo && (
         <p className="demo-banner">
           <strong>Demo-Modus:</strong> Alles bleibt in diesem Browser. Einladungslinks funktionieren erst mit
-          verbundenem Google Sheet.
+          verbundenem Speicher.
         </p>
       )}
       {groupId ? <GroupPage key={groupId} groupId={groupId} /> : <Home />}

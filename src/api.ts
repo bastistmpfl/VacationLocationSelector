@@ -16,7 +16,7 @@ export class ApiError extends Error {
 type Row = [groupId: string, kind: string, id: string, data: unknown];
 const DEMO_KEY = 'vls:demo';
 
-/** Gleiche Tabelle wie im Google Sheet, nur im localStorage dieses Browsers. */
+/** Speicher für den Demo-Modus: localStorage dieses Browsers. */
 function demoStore(): Store {
   const rows: Row[] = JSON.parse(localStorage.getItem(DEMO_KEY) ?? '[]');
   const find = (g: string, k: string, i: string) => rows.findIndex((r) => r[0] === g && r[1] === k && r[2] === i);

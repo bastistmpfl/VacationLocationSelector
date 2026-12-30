@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getGroup, isDemo, loadIdentities, mutate, saveIdentity, type Mutation } from './api';
+import { BACKEND_URL } from './config';
 import type { GroupState, Identity, VoteValue } from './types';
 
-const POLL_MS = isDemo ? 3_000 : 15_000;
+// Google begrenzt die Zahl der Aufrufe, der eigene Server nicht.
+const POLL_MS = isDemo ? 3_000 : BACKEND_URL.includes('script.google.com') ? 15_000 : 5_000;
 
 /** Lädt eine Gruppe, hält sie aktuell und reiht Änderungen nacheinander ein. */
 export function useGroup(groupId: string) {

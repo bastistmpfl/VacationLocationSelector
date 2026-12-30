@@ -1,7 +1,7 @@
 /**
- * Hier die Adresse des Google-Skripts eintragen (endet auf /exec), siehe README.md.
+ * Hier die Adresse des Speichers eintragen, z. B. https://dein-server.de/ferien/ferien.php (siehe README.md).
  * Leer = Demo-Modus: Alles bleibt nur im eigenen Browser.
  */
-const SCRIPT_URL = '';
+const STORAGE_URL = '';
 
-export const BACKEND_URL: string = import.meta.env.VITE_BACKEND_URL || SCRIPT_URL;
+export const BACKEND_URL: string = import.meta.env.VITE_BACKEND_URL || STORAGE_URL;
