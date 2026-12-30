@@ -238,17 +238,27 @@ function uuid(): string
 
 function publicState(array $db): array
 {
-    // Das geheime Token verlässt den Speicher nur einmal: beim Beitritt.
+    // Tokens gibt es nur beim Beitreten oder Anmelden, nie im Gruppenstand.
     $db['members'] = array_map(fn($m) => ['id' => $m['id'], 'name' => $m['name']], $db['members']);
     return $db;
 }
 
 function addMember(array &$db, string $id, string $name): array
 {
-    $token = uuid();
-    $db['members'][] = ['id' => $id, 'name' => $name, 'token' => $token];
+    $member = ['id' => $id, 'name' => $name, 'token' => uuid()];
+    $db['members'][] = $member;
     writeGroup($db['group']['id'], $db);
-    return ['groupId' => $db['group']['id'], 'memberId' => $id, 'token' => $token, 'state' => publicState($db)];
+    return joinResult($db, $member);
+}
+
+function joinResult(array $db, array $member): array
+{
+    return [
+        'groupId' => $db['group']['id'],
+        'memberId' => $member['id'],
+        'token' => $member['token'],
+        'state' => publicState($db),
+    ];
 }
 
 function indexById(array $list, mixed $id): ?int
@@ -304,9 +314,10 @@ function createGroup(array $req): array
 function joinGroup(array $db, array $req): array
 {
     $name = textField($req['memberName'] ?? null, 40, 'Dein Name', true);
+    // Bekannter Name = wieder anmelden. Bewusst ohne Passwort: Wer den Gruppenlink hat, wird als Freund behandelt.
     foreach ($db['members'] as $m) {
         if (mb_strtolower($m['name'], 'UTF-8') === mb_strtolower($name, 'UTF-8')) {
-            fail('invalid', "„{$name}“ ist in dieser Gruppe schon vergeben. Bitte nimm einen anderen Namen.");
+            return joinResult($db, $m);
         }
     }
     if (count($db['members']) >= MAX_MEMBERS) {
