@@ -31,7 +31,8 @@ sudo chmod 700 /var/www/ferien/ferien-daten
 
 Dann den Ordner im Webserver einbinden, passend zu deiner Installation:
 
-**Apache:** in den `<VirtualHost *:443>` der Nextcloud, danach `sudo apachectl configtest && sudo systemctl reload apache2`
+**Apache (auch NextcloudPi):** eine eigene Datei `/etc/apache2/conf-available/ferien.conf` anlegen. Sie gilt für alle
+Seiten des Servers und bleibt erhalten, wenn NextcloudPi seine eigene Konfiguration neu schreibt.
 
 ```apache
 Alias /ferien /var/www/ferien
@@ -40,6 +41,11 @@ Alias /ferien /var/www/ferien
     AllowOverride None
     Options -Indexes
 </Directory>
+```
+
+```sh
+sudo a2enconf ferien
+sudo apachectl configtest && sudo systemctl reload apache2
 ```
 
 **nginx:** in den `server`-Block der Nextcloud, danach `sudo nginx -t && sudo systemctl reload nginx`. Den Socket an deine
@@ -107,7 +113,7 @@ Nach Änderungen an `Code.gs`: **Bereitstellungen verwalten → Bearbeiten → V
 
 ```sh
 npm install
-npm run dev     # lokal starten (Demo-Modus)
+npm run dev     # lokal starten (immer im Demo-Modus)
 npm test
 npm run build
 ```
