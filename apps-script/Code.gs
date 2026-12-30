@@ -167,7 +167,7 @@ function state_(store, groupId) {
   if (!group) fail_('not_found', 'Diese Gruppe gibt es nicht (mehr).');
   return {
     group: Object.assign({ id: groupId }, group.data),
-    // Das geheime Token verlässt den Speicher nur einmal: beim Beitritt.
+    // Tokens gibt es nur beim Beitreten oder Anmelden, nie im Gruppenstand.
     members: of('member').map((e) => ({ id: e.id, name: e.data.name })),
     locations: of('location').map((e) => Object.assign({ id: e.id }, e.data)),
     votes: of('vote').map((e) => e.data),
@@ -197,9 +197,11 @@ function handleRequest(store, req, env) {
 
   if (req.action === 'join') {
     const name = text_(req.memberName, 40, 'Dein Name', true);
-    if (state.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
-      fail_('invalid', `„${name}“ ist in dieser Gruppe schon vergeben. Bitte nimm einen anderen Namen.`);
-    }
+    // Bekannter Name = wieder anmelden. Bewusst ohne Passwort: Wer den Gruppenlink hat, wird als Freund behandelt.
+    const known = store
+      .list(groupId)
+      .find((e) => e.kind === 'member' && e.data.name.toLowerCase() === name.toLowerCase());
+    if (known) return { groupId, memberId: known.id, token: known.data.token, state };
     if (state.members.length >= LIMITS.members) fail_('invalid', 'Die Gruppe ist voll.');
     return addMember(groupId, env.uuid(), name);
   }

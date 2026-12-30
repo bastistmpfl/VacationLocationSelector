@@ -55,7 +55,7 @@ export function Home() {
           <button className="btn primary big" disabled={busy}>
             {busy ? 'Wird erstellt …' : 'Gruppe erstellen'}
           </button>
-          <p className="hint">Danach bekommst du einen Link zum Einladen. Niemand braucht ein Konto.</p>
+          <p className="hint">Danach bekommst du einen Link zum Einladen. Damit kommst du auch selbst wieder in die Gruppe.</p>
         </form>
       </div>
     </main>

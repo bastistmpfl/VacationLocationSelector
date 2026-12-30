@@ -2,7 +2,7 @@
 
 Webseite, auf der Freunde gemeinsam über Ferienunterkünfte von Airbnb, Booking.com und anderen Seiten abstimmen.
 
-- Gruppe erstellen, Einladungslink teilen, nur mit Namen beitreten
+- Gruppe erstellen, Einladungslink teilen, nur mit Namen beitreten und wieder anmelden
 - Unterkünfte mit Preis pro Person, Zimmern, Bewertung, Ausstattung und Foto
 - Abstimmen mit 👍 / 🤷 / 👎, alle sehen, wer wie gestimmt hat
 - Vergleichstabelle, Karte, Kommentare und Abstimmungsfrist
@@ -81,7 +81,7 @@ Alle Daten liegen in `ferien-daten`, eine Datei pro Gruppe. Diesen Ordner ins Ba
 ### 2. Webseite einspielen
 
 Derselbe Server liefert auch die Webseite aus.
-`release/ferien-webseite.tar.gz` auf den Server kopieren und entpacken; `ferien.php` und die Daten bleiben erhalten:
+`release/ferien-webseite.tar.gz` (Webseite und `ferien.php`) auf den Server kopieren und entpacken; die Daten bleiben erhalten:
 
 ```sh
 sudo tar -xzf ferien-webseite.tar.gz -C /var/www/ferien --no-same-owner
@@ -90,7 +90,7 @@ sudo chmod -R a+rX /var/www/ferien/index.html /var/www/ferien/assets
 
 Danach ist sie unter `https://deine-domain.de/ferien/` erreichbar. Nach Änderungen das Archiv neu bauen und wieder
 einspielen:
-`npm run build && tar -czf release/ferien-webseite.tar.gz -C dist index.html assets`
+`npm run build && tar -czf release/ferien-webseite.tar.gz -C dist index.html assets -C ../server ferien.php`
 
 ## Alternative: Google Sheet statt eigener Server
 
@@ -111,8 +111,8 @@ Nach Änderungen an `Code.gs`: **Bereitstellungen verwalten → Bearbeiten → V
 
 - Wer den Gruppenlink hat, kann die Gruppe sehen und beitreten. Also nur an Freunde schicken.
 - Die Adresse des Speichers ist öffentlich sichtbar. Darüber kann man neue Gruppen anlegen, aber keine fremden auflisten.
-- Die Anmeldung steckt im Browser. Auf einem neuen Gerät tritt man neu bei (anderer Name). Wer die Gruppe erstellt hat,
-  kann alte Einträge unter „Gruppe bearbeiten“ entfernen.
+- Der Browser merkt sich, wer man ist. Auf einem neuen Gerät öffnet man den Gruppenlink und wählt seinen Namen.
+- Es gibt kein Passwort: Wer den Gruppenlink hat, kann sich als jedes Mitglied anmelden, auch als Ersteller der Gruppe.
 - Daten von Airbnb und Booking.com werden von Hand eingetragen, weil beide das automatische Auslesen blockieren.
 - Für die Karte wird der Ort an OpenStreetMap geschickt. Fotos werden direkt vom verlinkten Anbieter geladen.
 - Andere sehen Änderungen nach etwa 5 Sekunden (mit Google Sheet 15).

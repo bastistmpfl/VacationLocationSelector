@@ -76,6 +76,15 @@ describe.each([
     expect(await code(as(ben, forged))).toBe('not_member');
     expect(await code(as(ben, { ...forged, token: undefined }))).toBe('not_member');
   });
+  it('meldet mit einem vorhandenen Namen wieder als dieselbe Person an', async () => {
+    const again = await send({ action: 'join', groupId, memberName: ' anna ' });
+    expect([again.memberId, again.token]).toEqual([anna.memberId, anna.token]);
+    expect(again.state.members).toHaveLength(2);
+    expect(JSON.stringify(again.state)).not.toContain(anna.token);
+    const carla = await send({ action: 'join', groupId, memberName: 'Carla' });
+    expect(carla.memberId).not.toBe(anna.memberId);
+    expect(carla.state.members).toHaveLength(3);
+  });
   it('zählt pro Person nur eine Stimme, änderbar und zurücknehmbar', async () => {
     const id = (await as(anna, { action: 'saveLocation', location: house })).locations[0].id;
     await as(ben, { action: 'vote', locationId: id, value: 'yes' });
@@ -114,10 +123,10 @@ describe.each([
     expect(state.votes).toEqual([]);
     expect(await code(as(ben, { action: 'vote', locationId: id, value: 'yes' }))).toBe('not_member');
   });
-  it('lehnt gefährliche Links, doppelte Namen und fremde Gruppen ab', async () => {
+  it('lehnt gefährliche Links, leere Namen und fremde Gruppen ab', async () => {
     const bad = { ...house, url: 'javascript:alert(1)' };
     expect(await code(as(anna, { action: 'saveLocation', location: bad }))).toBe('invalid');
-    expect(await code(send({ action: 'join', groupId, memberName: 'anna' }))).toBe('invalid');
+    expect(await code(send({ action: 'join', groupId, memberName: ' ' }))).toBe('invalid');
     expect(await code(send({ action: 'get', groupId: 'gibt-es-nicht' }))).toBe('not_found');
   });
 });

@@ -1,6 +1,6 @@
-import { CalendarDays, Check, Clock, Link2, MessageCircle, Plus, Settings, Users } from 'lucide-react';
+import { CalendarDays, Check, Clock, Link2, MessageCircle, Plus, Settings, UserRound, Users } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
-import { joinGroup, rememberJoin } from './api';
+import { joinGroup, rememberJoin, saveIdentity } from './api';
 import { CompareTable } from './CompareTable';
 import { GroupFields } from './GroupFields';
 import { formatDateTime, formatRange, isClosed, leaders, nights, sortLocations, type SortKey } from './lib';
@@ -99,6 +99,18 @@ export function GroupPage({ groupId }: { groupId: string }) {
             <li>
               <Users size={16} aria-hidden /> {group.people} {group.people === 1 ? 'Person' : 'Personen'}. Dabei:{' '}
               {members.map((m) => m.name).join(', ')}
+            </li>
+            <li>
+              <UserRound size={16} aria-hidden /> Du bist {me.name}{' '}
+              <button
+                className="switch-user"
+                onClick={() => {
+                  saveIdentity(groupId, null);
+                  g.setMe(null);
+                }}
+              >
+                Wechseln
+              </button>
             </li>
             {group.deadline && (
               <li>
@@ -210,6 +222,8 @@ export function GroupPage({ groupId }: { groupId: string }) {
 function Join({ state, onJoined }: { state: GroupState; onJoined: (s: GroupState, me: Identity) => void }) {
   const [name, setName] = useState('');
   const { group, members, locations } = state;
+  const typed = name.trim().toLowerCase();
+  const known = members.find((m) => m.name.toLowerCase() === typed);
   const { busy, error, onSubmit } = useSubmit(async () => {
     const result = await joinGroup(group.id, name);
     onJoined(result.state, rememberJoin(result));
@@ -224,12 +238,27 @@ function Join({ state, onJoined }: { state: GroupState; onJoined: (s: GroupState
             {formatRange(group)}.{' '}
             {locations.length === 1 ? 'Eine Unterkunft steht' : `${locations.length} Unterkünfte stehen`} zur Wahl.
           </p>
-          <p className="muted">Schon dabei: {members.map((m) => m.name).join(', ')}</p>
         </div>
-        <Field label="Dein Name" hint="Die anderen sehen ihn bei deinen Stimmen.">
+        <div>
+          <p className="field-label">Schon dabei? Tippe auf deinen Namen.</p>
+          <div className="name-picks">
+            {members.map((m) => (
+              <button key={m.id} type="button" aria-pressed={known?.id === m.id} onClick={() => setName(m.name)}>
+                {m.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <Field
+          label="Dein Name"
+          hint={
+            known
+              ? `${known.name} gibt es schon. Bist du jemand anderes, nimm bitte einen anderen Namen.`
+              : 'Neu hier? Dann gib deinen Namen ein. Die anderen sehen ihn bei deinen Stimmen.'
+          }
+        >
           <input
             required
-            autoFocus
             maxLength={40}
             autoComplete="given-name"
             value={name}
@@ -238,7 +267,7 @@ function Join({ state, onJoined }: { state: GroupState; onJoined: (s: GroupState
         </Field>
         <ErrorText>{error}</ErrorText>
         <button className="btn primary" disabled={busy}>
-          {busy ? 'Moment …' : 'Beitreten'}
+          {busy ? 'Moment …' : known ? `Als ${known.name} anmelden` : 'Beitreten'}
         </button>
       </form>
     </main>

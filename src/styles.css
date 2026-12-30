@@ -128,6 +128,10 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .center { display: grid; align-content: center; justify-items: center; gap: 1rem; min-height: 80vh; padding: 1rem; text-align: center; }
 .center .panel { width: min(100%, 26rem); text-align: left; }
 .center .panel h1 { margin-block: 0.25rem 0.5rem; }
+.name-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+.name-picks button { min-height: 2.75rem; padding: 0.4rem 1rem; font-weight: 600; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 0.5rem; }
+.name-picks button:hover { border-color: var(--sea); }
+.name-picks button[aria-pressed='true'] { color: var(--on-sea); background: var(--sea); border-color: var(--sea); }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
 /* Gruppe */
@@ -138,6 +142,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .title-row { display: flex; align-items: center; gap: 0.5rem; margin-block: 1.25rem 0.75rem; }
 .title-row h1 { font-size: clamp(2rem, 6vw, 3.25rem); letter-spacing: -0.02em; }
 .facts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; }
+.switch-user { padding: 0.25rem; color: inherit; background: none; border: 0; text-decoration: underline; }
 .facts svg { display: inline; vertical-align: -0.15em; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
 .tabs { display: flex; padding: 0.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; }
