@@ -7,7 +7,7 @@ Webseite, auf der Freunde gemeinsam über Ferienunterkünfte von Airbnb, Booking
 - Abstimmen mit 👍 / 🤷 / 👎, alle sehen, wer wie gestimmt hat
 - Vergleichstabelle, Karte, Kommentare und Abstimmungsfrist
 
-Die Seite läuft auf GitHub Pages. Gespeichert wird über ein kleines PHP-Skript auf dem eigenen Server, ohne
+Die Seite läuft auf dem eigenen Server. Gespeichert wird über ein kleines PHP-Skript auf dem eigenen Server, ohne
 Datenbank. Ohne verbundenen Speicher läuft sie im Demo-Modus, dann bleibt alles nur im eigenen Browser.
 
 ## Einrichtung
@@ -78,15 +78,9 @@ Läuft der Reverse Proxy selbst in Docker, braucht er statt `127.0.0.1:8090` ein
 
 Alle Daten liegen in `ferien-daten`, eine Datei pro Gruppe. Diesen Ordner ins Backup aufnehmen.
 
-### 2. GitHub Pages
+### 2. Webseite einspielen
 
-1. Mit einem kostenlosen GitHub-Konto muss das Repo öffentlich sein: **Settings → General → Change visibility**.
-2. **Settings → Pages → Source: GitHub Actions** wählen.
-3. Den Code auf `main` bringen. Jeder Push auf `main` testet und veröffentlicht die Seite automatisch.
-
-### Oder: Webseite auf dem eigenen Server
-
-Statt GitHub Pages kann auch der Server aus Schritt 1 die Webseite ausliefern. Dann darf das Repo privat sein.
+Derselbe Server liefert auch die Webseite aus.
 `release/ferien-webseite.tar.gz` auf den Server kopieren und entpacken; `ferien.php` und die Daten bleiben erhalten:
 
 ```sh
@@ -94,7 +88,8 @@ sudo tar -xzf ferien-webseite.tar.gz -C /var/www/ferien --no-same-owner
 sudo chmod -R a+rX /var/www/ferien/index.html /var/www/ferien/assets
 ```
 
-Nach Änderungen das Archiv neu bauen:
+Danach ist sie unter `https://deine-domain.de/ferien/` erreichbar. Nach Änderungen das Archiv neu bauen und wieder
+einspielen:
 `npm run build && tar -czf release/ferien-webseite.tar.gz -C dist index.html assets`
 
 ## Alternative: Google Sheet statt eigener Server
